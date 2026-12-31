@@ -563,7 +563,8 @@ class StorageManager {
         const x = (pageWidth - scaledWidth) / 2;
         const y = (pageHeight - scaledHeight) / 2;
 
-        pdf.addImage(dataUrl, 'PNG', x, y, scaledWidth, scaledHeight);
+        // FAST = 無損壓縮；不壓縮時一張 A4 就要 6–7 MB，寄信與上傳系統都不方便
+        pdf.addImage(dataUrl, 'PNG', x, y, scaledWidth, scaledHeight, undefined, 'FAST');
         pdf.save(filename);
     }
 
