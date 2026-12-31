@@ -159,9 +159,9 @@ test('④沒有寫進檔案的 Ctrl+S 用警示色；日期填錯在欄位旁說
     check('存檔提示是警示', await page.evaluate(() => document.getElementById('statusBar').classList.contains('warning')), await status(page));
     await clickWorld(page, 530, 420);
     await page.fill('#personBirthDate', '1985-06'); await page.keyboard.press('Tab');
-    await page.fill('#personBirthDate', '74年6月'); await page.keyboard.press('Tab');
+    await page.fill('#personBirthDate', '六月'); await page.keyboard.press('Tab');
     const err = await page.evaluate(() => document.getElementById('personBirthDateError')?.textContent || '');
-    check('欄位旁有說明與目前採用值', err.includes('YYYY-MM') && err.includes('1985-06。'), err);
+    check('欄位旁有說明與目前採用值', err.includes('74年6月') && err.includes('1985-06。'), err);
     await page.fill('#personBirthDate', '1985-06'); await page.keyboard.press('Tab');
     check('改對後說明消失', await page.evaluate(() => !document.getElementById('personBirthDateError')));
 });
@@ -264,6 +264,52 @@ test('⑦剛建立的同住圈，面板同步顯示；面板標題列高度固�
     check('面板顯示同住圈內容', r.sel && !r.text.includes('點選成員、關係線'), JSON.stringify(r));
     const icons = await page.evaluate(() => [...document.querySelectorAll('.zoom-btn svg')].map(s => s.getBoundingClientRect().width));
     check('縮放列圖示同大小', new Set(icons).size === 1, icons.join());
+});
+
+test('去識別化頁首與 Word 都不含案號、繪製者', async page => {
+    await page.click('#emptyStateSampleBtn');
+    const r = await page.evaluate(async () => {
+        app.setDocumentMeta({ title: '王小明 家系圖', caseId: 'A-2026-0123', author: '林社工' });
+        const h = app.deidentifyHeader({ title: '王小明 家系圖', caseId: 'A-2026-0123', author: '林社工', date: '2026-12-31' });
+        return app.canvas._exportHeaderMetaLine(h);
+    });
+    check('頁首只剩日期與版本標示', r.includes('2026-12-31') && !/A-2026|林社工/.test(r), r);
+    for (const deid of [true, false]) {
+        const [dl] = await Promise.all([page.waitForEvent('download'), page.evaluate(d => app.exportDOCX(true, true, null, d, false), deid)]);
+        const JSZipLike = require('zlib'), buf = require('fs').readFileSync(await dl.path());
+        // 直接走 zip 中央目錄取 word/document.xml
+        let xml = '', p = buf.lastIndexOf(Buffer.from('504b0506', 'hex')), n = buf.readUInt16LE(p + 10), o = buf.readUInt32LE(p + 16);
+        while (n--) {
+            const nl = buf.readUInt16LE(o + 28), name = buf.toString('utf8', o + 46, o + 46 + nl), lo = buf.readUInt32LE(o + 42), cs = buf.readUInt32LE(o + 20);
+            if (name === 'word/document.xml') { const st = lo + 30 + buf.readUInt16LE(lo + 26) + buf.readUInt16LE(lo + 28), d = buf.subarray(st, st + cs); xml = (buf.readUInt16LE(o + 10) ? JSZipLike.inflateRawSync(d) : d).toString('utf8'); }
+            o += 46 + nl + buf.readUInt16LE(o + 30) + buf.readUInt16LE(o + 32);
+        }
+        const has = /A-2026-0123/.test(xml) && /林社工/.test(xml);
+        check(deid ? 'Word 去識別化版沒有案號與繪製者' : '對照：一般 Word 仍有案號與繪製者', xml.length > 500 && (deid ? !/A-2026|林社工|王小明/.test(xml) : has), String(xml.length));
+    }
+});
+test('再婚的新伴侶預設在外側，移動滑鼠仍以滑鼠為準', async page => {
+    await page.click('#emptyStateSampleBtn');
+    const at = (id, extra = []) => page.evaluate(([id, extra]) => {
+        extra.forEach(o => app.persons.push(new Person(o))); app._syncPersonMap(); app._dataVersion++;
+        return app.getPlacementCandidate({ kind: 'partner', basePersonId: id }).x;
+    }, [id, extra]);
+    check('爸爸（媽媽在右）→ 左側外', await at('s_dad') === 290);
+    check('媽媽（爸爸在左）→ 右側外', await at('s_mom') === 770);
+    check('左側有手足擋著、兩側隔的人一樣多 → 仍在沒有伴侶的那側', await at('s_dad', [{ id: 'bro', x: 290, y: 300, gender: 'male' }]) === 170);
+    check('沒有伴侶的人 → 右邊一格', await at('s_c2') === 710);
+    const moved = await page.evaluate(() => { app.beginQuickRelativePlacement(app.personMap.get('s_dad'), 'partner', 'female', { relationshipType: 'married' }); app.updatePlacement(530, 300); return app.placementSession.candidate.x; });
+    check('滑鼠移到中間仍可放中間', moved === 530, String(moved));
+});
+test('出生年月接受民國年', async page => {
+    const r = await page.evaluate(() => Object.fromEntries(['74年6月', '民國74年6月15日', '民國 74 年', '74/6', '74.6.15', '74', '105-3', '７４年６月', '9年5月', '民國9年', '1985年6月', '1985', '9', '9/6', '74年13月', '300年', '740615', '六月', ''].map(s => [s, Person.parseDateInput(s).value])));
+    const want = { '74年6月': '1985-06', '民國74年6月15日': '1985-06-15', '民國 74 年': '1985', '74/6': '1985-06', '74.6.15': '1985-06-15', '74': '1985', '105-3': '2016-03', '７４年６月': '1985-06', '9年5月': '1920-05', '民國9年': '1920', '1985年6月': '1985-06', '1985': '1985', '9': null, '9/6': null, '74年13月': null, '300年': null, '740615': null, '六月': null, '': null };
+    const bad = Object.keys(want).filter(k => r[k] !== want[k]);
+    check('換算正確、看不懂的不猜', !bad.length, bad.map(k => `${k}→${r[k]}`).join('；'));
+    await seed(page); await clickWorld(page, 530, 420);
+    await page.fill('#personBirthDate', '74年6月'); await page.keyboard.press('Tab');
+    const ui = await page.evaluate(() => ({ field: document.getElementById('personBirthDate').value, data: app.persons[0].birthDate, age: document.getElementById('personAge').value }));
+    check('欄位與資料都換成西元、年齡算出來、有提示', ui.field === '1985-06' && ui.data === '1985-06' && Number(ui.age) >= 41 && (await status(page)).includes('民國 74 年'), JSON.stringify(ui) + await status(page));
 });
 
 (async () => {

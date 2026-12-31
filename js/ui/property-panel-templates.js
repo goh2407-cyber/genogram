@@ -136,7 +136,7 @@ const PROPERTY_PANEL_TEMPLATES = Object.freeze({
                 </div>
                 <div class="form-group">
                     <label for="personBirthDate">出生年月</label>
-                    <input type="text" id="personBirthDate" placeholder="例：1985 或 1985-06" inputmode="numeric" autocomplete="off">
+                    <input type="text" id="personBirthDate" placeholder="1985-06 或 74年6月" inputmode="numeric" autocomplete="off">
                 </div>
             </div>
             <p class="property-help" id="personAgeHint" hidden></p>
@@ -149,7 +149,7 @@ const PROPERTY_PANEL_TEMPLATES = Object.freeze({
                 </div>
                 <div class="form-group" id="personDeathDateGroup" hidden>
                     <label for="personDeathDate">死亡年月</label>
-                    <input type="text" id="personDeathDate" placeholder="例：2020-03" inputmode="numeric" autocomplete="off">
+                    <input type="text" id="personDeathDate" placeholder="2020-03 或 109年3月" inputmode="numeric" autocomplete="off">
                 </div>
             </div>
             <div class="form-group">

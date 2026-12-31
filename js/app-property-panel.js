@@ -781,7 +781,7 @@ Object.assign(GenogramApp.prototype, {
             const note = document.createElement('p');
             note.id = errorId;
             note.className = 'property-help field-error';
-            note.textContent = `日期格式請用 YYYY、YYYY-MM 或 YYYY-MM-DD（例：1985-06）。這次輸入沒有存入${current ? `，目前仍是 ${current}` : ''}。`;
+            note.textContent = `看不懂這個日期。可填西元「1985-06」或民國「74年6月」，只知道年份就填年份。這次輸入沒有存入${current ? `，目前仍是 ${current}` : ''}。`;
             field.setAttribute('aria-describedby', errorId);
             field.closest('.form-group-row').insertAdjacentElement('afterend', note);
         };
@@ -790,18 +790,19 @@ Object.assign(GenogramApp.prototype, {
             if (!field) return;
             this.bindPropertyEdit(field, e => {
                 const raw = e.target.value.trim();
-                const normalized = raw ? Person.normalizeDateString(raw) : null;
+                const { value: normalized, roc } = Person.parseDateInput(raw);
                 const invalid = raw !== '' && normalized === null;
                 field.classList.toggle('is-invalid', invalid);
                 field.setAttribute('aria-invalid', String(invalid));
                 showDateError(field, invalid, person[key]);
                 if (invalid) {
-                    this.updateStatus('日期格式請用 YYYY、YYYY-MM 或 YYYY-MM-DD（例：1985-06）', 'error',
+                    this.updateStatus('看不懂這個日期：可填西元「1985-06」或民國「74年6月」', 'error',
                         { autoHideMs: GenogramApp.STATUS_TIMEOUTS.passiveAlert });
                     return;
                 }
                 person[key] = normalized;
                 if (normalized) e.target.value = normalized;
+                if (roc) this.updateStatus(`民國 ${roc} 年已換算成西元 ${normalized}`, 'success', { autoHideMs: GenogramApp.STATUS_TIMEOUTS.passiveAlert });
                 this.refreshPersonAgeFields(form, person);
             }, { eventName: 'change', commitOnChange: true });
         };

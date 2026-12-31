@@ -59,6 +59,28 @@ class Person {
     }
 
     /**
+     * 使用者輸入的日期：西元沿用 normalizeDateString，另外接受民國年
+     * （74年6月、民國74年6月15日、74/6、74；單獨一位數要寫「年」或「民國」才算，避免誤判）。
+     * 只用在輸入欄位；讀檔仍走 normalizeDateString，存檔一律是西元。
+     * @returns {{value: string|null, roc: number|null}} roc = 換算前的民國年（輸入西元時為 null）
+     */
+    static parseDateInput(value) {
+        const west = Person.normalizeDateString(value);
+        if (west) return { value: west, roc: null };
+        const none = { value: null, roc: null };
+        const s = String(value ?? '').normalize('NFKC').replace(/\s+/g, '');
+        const m = /^(民國|民)?(\d{1,3})(年)?(.*)$/.exec(s);
+        if (!m || (m[2].length === 1 && !m[1] && !m[3])) return none;
+        const roc = Number(m[2]);
+        const year = roc + 1911;
+        if (roc < 1 || year > new Date().getFullYear()) return none;
+        const rest = m[4].replace(/^[-./]/, '');
+        if (rest && !m[3] && rest === m[4]) return none; // 年後面要有分隔
+        const normalized = Person.normalizeDateString(rest ? `${year}-${rest}` : String(year));
+        return normalized ? { value: normalized, roc } : none;
+    }
+
+    /**
      * [2-1] 正規化日期字串：接受 1985、1985-6、1985/06、1985.06.15、1985年6月 等，
      * 回傳 'YYYY' / 'YYYY-MM' / 'YYYY-MM-DD'；無法解析或範圍不合理回 null。
      * @param {*} value
