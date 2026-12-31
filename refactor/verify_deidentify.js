@@ -78,7 +78,7 @@ const check = (name, cond, detail = '') => results.push({ name, ok: !!cond, deta
     const realNames = ['王大明', '李小華', '王小美', '外婆', '嬰', '酗酒', '憂鬱症', '國中一年級', '結婚 2005'];
     check('去識別化輸出不含任何真名／備註／關係說明', realNames.every(n => !r.texts.includes(n)), JSON.stringify(r.texts.filter(t => realNames.includes(t))));
     check('去識別化輸出含代號與實際年齡', r.texts.includes('案主') && r.texts.includes('男1') && r.texts.includes('45'), JSON.stringify(r.texts.slice(0, 20)));
-    check('去識別化頁首：標題改為「家系圖（去識別化）」、meta 行標示去識別化版本、案號保留', r.headerTitle === '家系圖（去識別化）' && r.headerNoTitle === '' && /去識別化版本/.test(r.headerLine) && /C-2026-01/.test(r.headerLine), JSON.stringify({ t: r.headerTitle, l: r.headerLine }));
+    check('去識別化頁首：標題改為「家系圖（去識別化）」、meta 行標示去識別化版本、不含案號與繪製者', r.headerTitle === '家系圖（去識別化）' && r.headerNoTitle === '' && /去識別化版本/.test(r.headerLine) && /2026-09-03/.test(r.headerLine) && !/C-2026-01|社工甲/.test(r.headerLine) && !r.texts.some(t => /C-2026-01|社工甲/.test(t)), JSON.stringify({ t: r.headerTitle, l: r.headerLine }));
     check('對照：一般匯出仍含真名', r.texts2.includes('王大明') && r.texts2.includes('王小美'), JSON.stringify(r.texts2.slice(0, 10)));
 
     // 匯出對話框有選項

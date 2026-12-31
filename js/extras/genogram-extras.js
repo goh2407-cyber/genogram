@@ -514,7 +514,8 @@ class GenogramExtras {
 
         const { Document, Packer, Paragraph, TextRun, ImageRun, HeadingLevel, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType } = docx;
         const font = { ascii: 'Calibri', hAnsi: 'Calibri', eastAsia: 'Microsoft JhengHei' };
-        const meta = header || GenogramApp.normalizeDocumentMeta(app.documentMeta);
+        const rawMeta = header || GenogramApp.normalizeDocumentMeta(app.documentMeta);
+        const meta = deidentify ? app.deidentifyHeader(rawMeta) : rawMeta; // 去識別化：不印案號與繪製者
         const title = deidentify ? '家系圖（去識別化）' : (meta.title || '家系圖');
         const today = new Date().toISOString().slice(0, 10);
         const metaLine = [meta.caseId && `案號：${meta.caseId}`, meta.author && `繪製者：${meta.author}`, `日期：${meta.date || today}`].filter(Boolean).join('　');

@@ -311,7 +311,8 @@ Object.assign(GenogramApp.prototype, {
      */
     deidentifyHeader(header) {
         if (!header) return header;
-        return { ...header, title: header.title ? '家系圖（去識別化）' : '', deidentified: true };
+        // 案號可回查個案、繪製者可回查承辦人 → 去識別化版一律不印（2026-12-31 使用者決定）
+        return { ...header, title: header.title ? '家系圖（去識別化）' : '', caseId: '', author: '', deidentified: true };
     },
 
     /**
