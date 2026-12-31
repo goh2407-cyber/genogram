@@ -19,7 +19,7 @@ Object.assign(GenogramApp.prototype, {
             const toPerson = this.personMap.get(relationship.toPersonId);
             root.querySelector('#relationshipTypeName').textContent = Relationship.getTypeName(relationship.type);
             root.querySelector('#relationshipEndpoints').textContent =
-                `${fromPerson ? fromPerson.name || '未命名' : '未知'} ↔ ${toPerson ? toPerson.name || '未命名' : '未知'}`;
+                `${fromPerson ? fromPerson.name || '未命名' : '未知'} ${Relationship.isDirectional(relationship.type) ? '→' : '↔'} ${toPerson ? toPerson.name || '未命名' : '未知'}`;
             root.querySelector('#relationshipDate').value = relationship.date || '';
 
             // [1-4] 面板直接變更類型 / 子女線型 / 婚姻線走法（與畫布鉛筆、走法鈕共用同一組函式）

@@ -310,7 +310,7 @@ class GenogramExtras {
             }
             const name = Relationship.getTypeName(r.type);
             const date = r.date && !codes ? `（${String(r.date).split('\n')[0]}）` : '';
-            rows.push({ kind: cat === 'marriage' ? '伴侶' : '情感', text: cat === 'marriage' ? `${a} ═ ${b}　${name}${date}` : `${a} → ${b}　${name}`, relId: r.id, focus: [r.fromPersonId, r.toPersonId] });
+            rows.push({ kind: cat === 'marriage' ? '伴侶' : '情感', text: cat === 'marriage' ? `${a} ═ ${b}　${name}${date}` : `${a} ${Relationship.isDirectional(r.type) ? '→' : '↔'} ${b}　${name}`, relId: r.id, focus: [r.fromPersonId, r.toPersonId] });
         });
         // 親子：同一組父母的子女合成一列
         const groups = new Map();
@@ -551,7 +551,7 @@ class GenogramExtras {
         const relRows = app.relationships
             .filter(r => r.type !== 'parent-child' && Relationship.isVisibleInView(r.type, app.viewOptions)
                 && nameMap.has(r.fromPersonId) && nameMap.has(r.toPersonId))
-            .map(r => [`${nameMap.get(r.fromPersonId)}　${Relationship.getCategory(r.type) === 'marriage' ? '＝' : '→'}　${nameMap.get(r.toPersonId)}`,
+            .map(r => [`${nameMap.get(r.fromPersonId)}　${Relationship.getCategory(r.type) === 'marriage' ? '＝' : Relationship.isDirectional(r.type) ? '→' : '↔'}　${nameMap.get(r.toPersonId)}`,
                 Relationship.getTypeName(r.type), deidentify || !showNotes ? '' : String(r.date || '').replace(/\n/g, ' ')]);
         if (relRows.length) {
             children.push(h2('伴侶與情感關係'));

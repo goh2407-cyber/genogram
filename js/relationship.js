@@ -229,6 +229,15 @@ class Relationship {
     }
 
     /**
+     * 這種線在圖上是否有箭頭（有方向）。清單、面板與 Word 表格的「→／↔」依此決定，文字才會和圖一致。
+     * @param {string} type
+     * @returns {boolean}
+     */
+    static isDirectional(type) {
+        return /arrow/.test(new Relationship({ type }).getLineStyle()?.decoration || '');
+    }
+
+    /**
      * 取得關係類型的分類
      * @param {string} type
      * @returns {string}
