@@ -1790,7 +1790,9 @@ body {
     padding-left: var(--space-5);
     border-left: 1px solid var(--line-ui);
 }
-.document-name { color: var(--ink-muted); font-size: 13px; font-weight: 500; }
+.document-context { white-space: nowrap; }
+.document-name { display: inline-block; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; color: var(--ink-muted); font-size: 13px; font-weight: 500; }
+.document-name[hidden] { display: none; }
 .document-dirty { margin-left: var(--space-compact); color: var(--brand); font-size: 11px; line-height: 1; vertical-align: 1px; cursor: help; }
 
 .global-actions { margin-left: auto; }

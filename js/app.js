@@ -813,6 +813,7 @@ class GenogramApp {
         // 視窗大小改變
         window.addEventListener('resize', () => {
             this.canvas.resize();
+            this.fitDocumentName();
             this.render();
         });
 
@@ -1068,6 +1069,24 @@ class GenogramApp {
                 : '內容尚未儲存為檔案（請點「另存」建立檔案）';
         }
         document.title = `${showDirty ? '● ' : ''}${title} | 勵馨家系圖生成器`;
+        this.fitDocumentName();
+    }
+
+    /**
+     * 檔名只用到中央工具列左緣為止：太長就省略號、擠不下就只留未儲存的 ●，
+     * 避免工具列蓋住檔名與 ●（完整檔名在滑過提示與視窗標題）。
+     */
+    fitDocumentName() {
+        const nameNode = document.getElementById('documentName');
+        const dock = document.getElementById('canvasToolDock');
+        if (!nameNode || !dock) return;
+        nameNode.style.maxWidth = '';
+        nameNode.hidden = false;
+        if (!nameNode.getClientRects().length || getComputedStyle(dock).position !== 'absolute') return;
+        const DIRTY_SPACE = 28; // ● 與左右間距；不論目前有沒有 ● 都預留，檔名才不會忽長忽短
+        const room = dock.getBoundingClientRect().left - nameNode.getBoundingClientRect().left - DIRTY_SPACE;
+        if (room < 48) nameNode.hidden = true;
+        else nameNode.style.maxWidth = `${Math.floor(room)}px`;
     }
 
     updateToolbar() {
