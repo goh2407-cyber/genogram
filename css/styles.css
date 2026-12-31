@@ -434,7 +434,8 @@ body {
     transform: scale(0.92);
 }
 
-#fitView svg {
+#fitView svg,
+#locateIP svg {
     width: 17px;
     height: 17px;
     fill: none;
@@ -1864,6 +1865,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex: none; /* 內容長時不被壓縮，標題與分頁列才不會上下跳 */
     min-height: 72px;
     padding: var(--space-3) var(--space-4);
     border-bottom: 1px solid var(--line-ui);
@@ -1882,7 +1884,7 @@ body {
     cursor: pointer;
 }
 .inspector-toggle svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-.inspector-tabs { display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--space-2) var(--space-3) 0; border-bottom: 1px solid var(--line-ui); }
+.inspector-tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); padding: var(--space-2) var(--space-3) 0; border-bottom: 1px solid var(--line-ui); }
 .inspector-tab { padding: var(--space-control) var(--space-1); color: var(--ink-muted); background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
 .inspector-tab.active { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
 .inspector-tab-panel { border: 0; }

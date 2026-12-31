@@ -239,6 +239,33 @@ test('⑥矮螢幕的提示膠囊不壓在縮放列與成員上', async page => 
     }
 });
 
+test('⑦跨過現任的前段婚姻，年份文字不與現任那段疊字', async page => {
+    await seed(page, [{ x: 410, y: 300, gender: 'female', name: '甲' }, { x: 590, y: 300, gender: 'male', name: '乙' }, { x: 770, y: 300, gender: 'male', name: '丙' }]);
+    const r = await page.evaluate(() => {
+        const [a, b, c] = app.persons;
+        app.relationships.push(new Relationship({ fromPersonId: c.id, toPersonId: a.id, type: 'divorced', date: '1990 離婚' }),
+            new Relationship({ fromPersonId: a.id, toPersonId: b.id, type: 'married', date: '1993 結婚' }));
+        app._dataVersion++; app.render();
+        return app.relationships.map(r => app.canvas.textLabelBoxes.get('rel:' + r.id).bounds);
+    });
+    const [d, m] = r;
+    check('兩段文字不重疊', d.left >= m.right || d.right <= m.left || d.top >= m.bottom || d.bottom <= m.top, JSON.stringify(r));
+});
+test('⑦剛建立的同住圈，面板同步顯示；面板標題列高度固定', async page => {
+    await page.setViewportSize({ width: 1366, height: 640 });
+    await seedCouple(page);
+    const top = () => page.evaluate(() => document.querySelector('.inspector-tabs').getBoundingClientRect().top);
+    const empty = await top();
+    await clickWorld(page, 590, 540);
+    check('有無內容標題列不跳動', Math.abs(empty - await top()) < 0.5, `${empty} → ${await top()}`);
+    await page.keyboard.press('h');
+    await page.keyboard.press('Enter');
+    const r = await page.evaluate(() => ({ sel: !!app.selectedHouseholdId, text: document.getElementById('propertyContent').innerText }));
+    check('面板顯示同住圈內容', r.sel && !r.text.includes('點選成員、關係線'), JSON.stringify(r));
+    const icons = await page.evaluate(() => [...document.querySelectorAll('.zoom-btn svg')].map(s => s.getBoundingClientRect().width));
+    check('縮放列圖示同大小', new Set(icons).size === 1, icons.join());
+});
+
 (async () => {
     const browser = await chromium.launch();
     const errors = [];
