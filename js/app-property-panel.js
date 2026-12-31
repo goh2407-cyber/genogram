@@ -772,6 +772,18 @@ Object.assign(GenogramApp.prototype, {
         });
 
         // [2-1] 出生年月 / 死亡年月：change 時才套用（避免輸入中途年齡欄閃動）；格式錯誤不寫入並標紅
+        // 錯在哪裡直接寫在欄位下方（狀態列幾秒就消失，只剩紅框會看不懂），並說明目前採用的值
+        const showDateError = (field, invalid, current) => {
+            const errorId = `${field.id}Error`;
+            document.getElementById(errorId)?.remove();
+            if (!invalid) { field.removeAttribute('aria-describedby'); return; }
+            const note = document.createElement('p');
+            note.id = errorId;
+            note.className = 'property-help field-error';
+            note.textContent = `日期格式請用 YYYY、YYYY-MM 或 YYYY-MM-DD（例：1985-06）。這次輸入沒有存入${current ? `，目前仍是 ${current}` : ''}。`;
+            field.setAttribute('aria-describedby', errorId);
+            field.closest('.form-group-row').insertAdjacentElement('afterend', note);
+        };
         const bindDateField = (id, key) => {
             const field = document.getElementById(id);
             if (!field) return;
@@ -781,6 +793,7 @@ Object.assign(GenogramApp.prototype, {
                 const invalid = raw !== '' && normalized === null;
                 field.classList.toggle('is-invalid', invalid);
                 field.setAttribute('aria-invalid', String(invalid));
+                showDateError(field, invalid, person[key]);
                 if (invalid) {
                     this.updateStatus('日期格式請用 YYYY、YYYY-MM 或 YYYY-MM-DD（例：1985-06）', 'error',
                         { autoHideMs: GenogramApp.STATUS_TIMEOUTS.passiveAlert });

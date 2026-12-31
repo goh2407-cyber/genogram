@@ -1317,6 +1317,7 @@ body {
 /* [2-1] 出生年月 → 自動年齡：唯讀計算值 / 格式錯誤 / 檢視分頁基準日 */
 .property-form input.is-computed { background: var(--bg-light); color: var(--text-secondary); }
 .property-form input.is-invalid { border-color: var(--danger-color) !important; }
+.property-form .field-error { margin: 0 0 var(--space-3); color: var(--danger-color); font-size: 14px; line-height: 1.5; }
 .view-age-ref { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-color); }
 .view-age-ref label { display: block; font-size: 14px; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-compact); }
 .view-age-ref-row { display: flex; gap: var(--space-2); align-items: center; }

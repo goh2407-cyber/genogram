@@ -139,6 +139,33 @@ test('③拖曳提示符合實際動作', async page => {
     check('往下跨一列才提示', (await status(page)).includes('已往下移 1 輩'), await status(page));
 });
 
+test('④檔名再長也不會蓋住未儲存的 ●', async page => {
+    await seed(page);
+    for (const w of [1181, 1280, 1440, 1920]) {
+        await page.setViewportSize({ width: w, height: 900 });
+        const r = await page.evaluate(() => {
+            app.storage.getOpenFileName = () => '王小明家系圖_第三次家訪_2026-12-31.json';
+            app.isDirty = true; app.updateDocumentTitle();
+            const dot = document.getElementById('documentDirty').getBoundingClientRect(), dock = document.getElementById('canvasToolDock').getBoundingClientRect();
+            return { dot: dot.right, width: dot.width, dock: dock.left };
+        });
+        check(`${w}px：● 在工具列左邊`, r.width > 0 && r.dot <= r.dock, JSON.stringify(r));
+    }
+});
+test('④沒有寫進檔案的 Ctrl+S 用警示色；日期填錯在欄位旁說明', async page => {
+    await seed(page);
+    await page.keyboard.press('Control+s');
+    await page.waitForTimeout(100);
+    check('存檔提示是警示', await page.evaluate(() => document.getElementById('statusBar').classList.contains('warning')), await status(page));
+    await clickWorld(page, 530, 420);
+    await page.fill('#personBirthDate', '1985-06'); await page.keyboard.press('Tab');
+    await page.fill('#personBirthDate', '74年6月'); await page.keyboard.press('Tab');
+    const err = await page.evaluate(() => document.getElementById('personBirthDateError')?.textContent || '');
+    check('欄位旁有說明與目前採用值', err.includes('YYYY-MM') && err.includes('1985-06。'), err);
+    await page.fill('#personBirthDate', '1985-06'); await page.keyboard.press('Tab');
+    check('改對後說明消失', await page.evaluate(() => !document.getElementById('personBirthDateError')));
+});
+
 (async () => {
     const browser = await chromium.launch();
     const errors = [];
