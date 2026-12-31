@@ -20,7 +20,7 @@ Object.assign(GenogramApp.prototype, {
             // 如果無法直接寫入（沒連結或不支援）
             if (this.persons.length > 0) {
                 // 有內容才提示尚未儲存至本機
-                this.updateStatus(`已快速儲存至瀏覽器（你的檔案尚未儲存至本機，請點選「另存」備份）。`, 'info');
+                this.updateStatus(`已快速儲存至瀏覽器（你的檔案尚未儲存至本機，請點選「另存」備份）。`, 'warning'); // 檔案其實還沒更新，不能看起來像一般訊息
             } else {
                 // 空畫布則簡單提示即可
                 this.updateStatus(`已快速儲存至瀏覽器。`, 'success');
