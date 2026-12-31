@@ -265,7 +265,7 @@ Object.assign(GenogramApp.prototype, {
                     this.canvas.isDragging = true;
                     this.canvas.dragStart = point;
                     this.canvas.draggedPerson = clickedPerson;
-                    this.updateStatus('正在移動成員...', 'info');
+                    this.armDragStatus('正在移動成員...', 'info');
                     return;
                 }
 
@@ -285,7 +285,7 @@ Object.assign(GenogramApp.prototype, {
                 this.canvas.isDragging = true;
                 this.canvas.dragStart = point;
                 this.canvas.draggedPerson = clickedPerson;
-                this.updateStatus('正在移動成員 (若要移動整個家庭，請按住Shift或拖曳家庭框空白處)');
+                this.armDragStatus('正在移動成員 (若要移動整個家庭，請按住Shift或拖曳家庭框空白處)');
 
                 this.render();
                 return;
@@ -420,7 +420,7 @@ Object.assign(GenogramApp.prototype, {
                     this.canvas.isDragging = true;
                     this.canvas.dragStart = point;
                     this.canvas.draggedPerson = this.personMap.get(this.selectedPersonIds[0]);
-                    this.updateStatus('正在移動成員...', 'info');
+                    this.armDragStatus('正在移動成員...', 'info');
                 } else {
                     // 普通點擊空白處 -> 拖曳畫布 (Pan)
                     this.selectedPersonId = null;
@@ -589,6 +589,7 @@ Object.assign(GenogramApp.prototype, {
                     }
                     this.dragVirtual.x += finalDx;
                     this.dragVirtual.y += finalDy;
+                    this.showDragStatusIfMoved();
 
                     const movingIdSet = new Set(movingPersonIds);
                     const snap = this.computeDragSnap(
@@ -960,6 +961,7 @@ Object.assign(GenogramApp.prototype, {
             this.canvas.draggedPerson = null;
             this.canvas.draggedHousehold = null; // 清除家庭拖曳狀態
             this.canvas.draggedLifeCircle = null; // 清除生活圈拖曳狀態
+            this.clearDragStatus();
 
             // [Snap] 清除拖曳吸附狀態與輔助線
             this.dragVirtual = null;
@@ -1036,6 +1038,29 @@ Object.assign(GenogramApp.prototype, {
             content.replaceChildren(panel);
             this.updateStatus(`已選取 ${this.selectedPersonIds.length} 位成員`, 'info');
         }
+    },
+
+    /**
+     * 「正在移動成員」只在真的拖動後才顯示：按下時先記著並收掉舊訊息，單純點選不會留下移動提示。
+     */
+    armDragStatus(message, type = null) {
+        this.pendingDragStatus = { message, type, shown: false };
+        this.updateStatus(null);
+    },
+
+    showDragStatusIfMoved() {
+        const s = this.pendingDragStatus;
+        const v = this.dragVirtual;
+        if (!s || s.shown || !v) return;
+        if (Math.hypot(v.x - v.startX, v.y - v.startY) < 5 / (this.canvas.scale || 1)) return;
+        s.shown = true;
+        this.updateStatus(s.message, s.type, { autoHideMs: null });
+    },
+
+    clearDragStatus() {
+        const s = this.pendingDragStatus;
+        this.pendingDragStatus = null;
+        if (s && s.shown && this.elements.statusBar.textContent === s.message) this.updateStatus(null);
     },
 
     /**
