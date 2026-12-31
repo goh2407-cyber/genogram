@@ -1048,6 +1048,27 @@ Object.assign(GenogramApp.prototype, {
     },
 
     /**
+     * 純鍵盤放置新成員：方向鍵移動一格、Enter／空白鍵放下（與滑鼠點擊同一套落點規則）。
+     * @returns {boolean} 是否已處理
+     */
+    handlePlacementKey(e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return false;
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!e.repeat) this.commitPlacement();
+            return true;
+        }
+        const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (!step) return false;
+        e.preventDefault();
+        const { x, y } = this.placementSession.candidate;
+        const grid = GenogramApp.GRID;
+        this.updatePlacement(x + step[0] * grid.CELL_WIDTH, y + step[1] * grid.CELL_HEIGHT);
+        this.render();
+        return true;
+    },
+
+    /**
      * 「正在移動成員」只在真的拖動後才顯示：按下時先記著並收掉舊訊息，單純點選不會留下移動提示。
      */
     armDragStatus(message, type = null) {
@@ -1257,6 +1278,7 @@ Object.assign(GenogramApp.prototype, {
             return;
         }
         if (this.isEditableTarget(e.target) || this.isEditableTarget(document.activeElement)) return;
+        if (this.placementSession && this.handlePlacementKey(e)) return;
 
         // Ctrl 組合鍵
         if (e.ctrlKey || e.metaKey) {
