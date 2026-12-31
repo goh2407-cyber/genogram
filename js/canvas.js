@@ -1493,6 +1493,28 @@ class GenogramCanvas {
     }
 
     /**
+     * 同一列其他婚姻線文字的自然位置（兩人中點；中點壓在別人身上、自己也會滑開的不算，手動移過的不算）。
+     * 使用目前 ctx 字型量寬度。
+     */
+    _rowMarriageLabelSpans(relationship, rowY, persons, relationships) {
+        if (!Array.isArray(relationships) || !this.personMap) return [];
+        const half = this.personSize / 2 + 3;
+        const spans = [];
+        relationships.forEach(r => {
+            if (!r || !r.date || r.id === relationship.id || r.labelOffset) return;
+            if (Relationship.getCategory(r.type) !== 'marriage') return;
+            const a = this.personMap.get(r.fromPersonId), b = this.personMap.get(r.toPersonId);
+            if (!a || !b || Math.abs(a.y - rowY) > 1 || Math.abs(b.y - rowY) > 1) return;
+            const mid = (a.x + b.x) / 2;
+            const w = Math.max(...String(r.date).split('\n').map(line => this.ctx.measureText(line).width));
+            const slides = persons.some(p => p && p.id !== a.id && p.id !== b.id
+                && Math.abs(p.y - rowY) < half && Math.abs(p.x - mid) < half + w / 2);
+            if (!slides) spans.push({ mid, w });
+        });
+        return spans;
+    }
+
+    /**
      * 繪製關係線上的日期/說明 (顯示於線上)
      */
     drawRelationshipDate(fromPerson, toPerson, relationship, persons, relationships) {
@@ -1604,13 +1626,22 @@ class GenogramCanvas {
                 const segMaxX = Math.max(horizontalSegment[0].x, horizontalSegment[1].x) - boxHalfW - 4;
                 const isFree = cx => !blockers.some(p => Math.abs(p.x - cx) < half + boxHalfW);
                 if (!isFree(finalX) && segMaxX >= segMinX) {
-                    let best = null;
-                    for (let shift = 10; shift <= 4000 && best === null; shift += 10) {
-                        const left = finalX - shift, right = finalX + shift;
-                        if (left >= segMinX && isFree(left)) { best = left; break; }
-                        if (right <= segMaxX && isFree(right)) { best = right; break; }
-                        if (left < segMinX && right > segMaxX) break;
-                    }
+                    const slide = free => {
+                        for (let shift = 10; shift <= 4000; shift += 10) {
+                            const left = finalX - shift, right = finalX + shift;
+                            if (left >= segMinX && free(left)) return left;
+                            if (right <= segMaxX && free(right)) return right;
+                            if (left < segMinX && right > segMaxX) break;
+                        }
+                        return null;
+                    };
+                    // 先找同時避開「別段婚姻的文字」的位置（跨過現任的前段婚姻，文字才不會滑到現任那段上面疊字）；
+                    // 找不到再退回只避開人物
+                    const taken = this._rowMarriageLabelSpans(relationship, fromPerson.y, persons, relationships);
+                    let best = taken.length
+                        ? slide(cx => isFree(cx) && !taken.some(t => Math.abs(t.mid - cx) < t.w / 2 + boxHalfW + padding))
+                        : null;
+                    if (best === null) best = slide(isFree);
                     if (best !== null) finalX = best;
                     else raiseAboveSymbols = true;
                 } else if (!isFree(finalX)) {
