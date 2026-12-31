@@ -635,6 +635,7 @@ Object.assign(GenogramApp.prototype, {
         this.updateStatus(movedOut > 0
             ? `同住圈已建立（${movedOut} 位成員已從原同住圈移出）`
             : '同住圈已建立', 'success');
+        this.updatePropertyPanel(); // 剛建好的同住圈是選取中，面板要跟著顯示（可直接填名稱）
         this.autoSave();
         this.render();
     },
