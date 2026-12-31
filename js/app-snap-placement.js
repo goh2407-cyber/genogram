@@ -366,6 +366,16 @@ Object.assign(GenogramApp.prototype, {
         };
     },
 
+    /** 放置期間焦點不留在屬性欄位：否則接著打字會改到原成員（視窗關閉後會把焦點還給欄位，所以再補一次） */
+    releasePanelFocusForPlacement() {
+        const drop = () => {
+            const active = document.activeElement;
+            if (this.placementSession && this.isEditableTarget(active)) active.blur();
+        };
+        drop();
+        setTimeout(drop, 0);
+    },
+
     beginPlacement(request) {
         const candidate = this.getPlacementCandidate(request);
         const selectionBefore = {
@@ -396,6 +406,7 @@ Object.assign(GenogramApp.prototype, {
             }
         }
         this.updateStatus('請選擇新增成員的位置', 'info');
+        this.releasePanelFocusForPlacement();
         return this.placementSession;
     },
 

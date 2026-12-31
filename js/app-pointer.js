@@ -1241,6 +1241,14 @@ Object.assign(GenogramApp.prototype, {
      */
     handleKeyDown(e) {
         if (this.modalManager?.handleKeyDown(e)) return;
+        // 放置中即使焦點在屬性欄位，Esc 也要能取消（輸入法組字中的 Esc 除外）
+        if (e.key === 'Escape' && this.placementSession && !e.isComposing) {
+            e.preventDefault();
+            this.cancelPlacement();
+            this.updateStatus('新增成員已取消', 'info');
+            this.render();
+            return;
+        }
         if (this.isEditableTarget(e.target) || this.isEditableTarget(document.activeElement)) return;
 
         // Ctrl 組合鍵
