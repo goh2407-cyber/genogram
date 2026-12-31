@@ -360,8 +360,8 @@ Object.assign(GenogramApp.prototype, {
         });
 
         if (exactDuplicate) {
+            this.closeRelationshipModal(); // 會切回選取工具並換掉狀態列，所以訊息放在後面
             this.updateStatus('此關係已存在', 'info');
-            this.closeRelationshipModal();
             return;
         }
 
@@ -413,8 +413,7 @@ Object.assign(GenogramApp.prototype, {
             this.ensureViewOption('showEmotionalRelationships', { render: false });
         }
         this.render();
-
-
+        this.updateStatus(`已建立關係：${Relationship.getTypeName(type)}`, 'success');
     },
 
     /**

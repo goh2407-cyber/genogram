@@ -118,6 +118,9 @@ Object.assign(GenogramApp.prototype, {
         if (this.currentTool === 'connect') {
             if (clickedPerson) {
                 if (!this.connectingFrom) {
+                    // 開始連線就放掉先前的選取：否則畫面淡化、面板停在別條線，連完會改錯關係
+                    this.clearAllSelections();
+                    this.updatePropertyPanel();
                     this.connectingFrom = { person: clickedPerson, point: point };
                     this.updateStatus('已選取第一位成員，請點選第二位');
                 } else if (this.connectingFrom.person.id !== clickedPerson.id) {
