@@ -129,7 +129,7 @@ const PROPERTY_PANEL_TEMPLATES = Object.freeze({
                     <option value="diamond">其他（菱形）</option>
                 </select>
             </div>
-            <div class="form-group-row">
+            <div class="form-group-row person-age-row">
                 <div class="form-group">
                     <label for="personAge">年齡</label>
                     <input type="number" id="personAge" min="0" max="150" placeholder="年齡">

@@ -704,6 +704,9 @@ body {
     min-width: 0; /* let inputs shrink below their intrinsic width */
 }
 
+/* 年齡最多三位數，寬度讓給「出生年月」，格式範例才不會被截斷 */
+.form-group-row.person-age-row .form-group:first-child { flex: 0 1 96px; }
+
 .label-selection-outline {
     position: absolute;
     z-index: 6;
