@@ -293,6 +293,10 @@ Object.assign(GenogramApp.prototype, {
 
             if (request.kind === 'partner' || request.kind === 'sibling') {
                 preferredX += grid.CELL_WIDTH;
+                if (request.kind === 'partner') {
+                    const outerX = this.findOuterPartnerX(base, request.excludedIds || new Set());
+                    if (outerX !== null) preferredX = outerX;
+                }
             } else if (request.kind === 'child') {
                 preferredY = this.getGenerationYByIndex(baseGeneration + 1);
                 const spouses = this.getSpouses(base.id);
@@ -364,6 +368,30 @@ Object.assign(GenogramApp.prototype, {
             },
             relationshipPreview
         };
+    },
+
+    /**
+     * 已有伴侶的人再加伴侶：預設放在外側，不塞進現有伴侶中間（會蓋住離婚記號、看起來像三人連成一線）。
+     * 左右各找最近的外側空格，選「中間隔著最少人」的一側；一樣時選沒有伴侶的那側。
+     * 只影響預設落點，滑鼠或方向鍵移動後仍以使用者選的位置為準。
+     * @returns {number|null} 沒有同列伴侶時回 null（沿用右邊一格）
+     */
+    findOuterPartnerX(base, excludedIds = new Set()) {
+        const grid = GenogramApp.GRID;
+        const sameRow = p => Math.abs(p.y - base.y) < grid.CELL_HEIGHT * 0.35;
+        const row = this.persons.filter(p => p.id !== base.id && !excludedIds.has(p.id) && sameRow(p));
+        const spouses = this.getSpouses(base.id).filter(sameRow);
+        if (!spouses.length) return null;
+        const sides = [-1, 1].map(dir => {
+            const partners = spouses.filter(p => (p.x - base.x) * dir > 0);
+            const farthest = partners.reduce((far, p) => Math.max(far, (p.x - base.x) * dir), 0);
+            let x = base.x + dir * grid.CELL_WIDTH;
+            while ((x - base.x) * dir <= farthest || row.some(p => Math.abs(p.x - x) < grid.CELL_WIDTH * 0.35)) x += dir * grid.CELL_WIDTH;
+            const crossed = row.filter(p => (p.x - base.x) * dir > 0 && (x - p.x) * dir > 0).length;
+            return { x, crossed, partners: partners.length };
+        });
+        sides.sort((a, b) => a.crossed - b.crossed || a.partners - b.partners);
+        return sides[0].x;
     },
 
     /** 放置期間焦點不留在屬性欄位：否則接著打字會改到原成員（視窗關閉後會把焦點還給欄位，所以再補一次） */

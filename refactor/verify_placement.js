@@ -106,11 +106,10 @@ function assert(name, condition, detail = '') {
 
     const { grid, base, spouse } = data;
     assert('partner shares base row', data.partner.y === base.y);
-    assert('occupied partner choice falls back to nearest free same-row cell', data.partner.x === base.x + grid.CELL_WIDTH * 3,
+    // 2026-12-31 使用者決定：已有伴侶的人再加伴侶，預設放外側（此例左鄰伴侶外一格），不塞進兩人中間
+    assert('additional partner defaults to the nearer outer side', data.partner.x === base.x - grid.CELL_WIDTH * 2,
         `x=${data.partner.x}`);
-    assert('fallback candidate itself is free and preferred collision is reported separately',
-        data.partner.occupied === false && data.partner.preferredOccupied === true &&
-        data.partner.blockedAt && data.partner.blockedAt.x === base.x + grid.CELL_WIDTH);
+    assert('outer partner cell is free', data.partner.occupied === false && data.partner.preferredOccupied === false);
     assert('child uses next generation row', data.child.y === grid.ORIGIN_Y + 2 * grid.CELL_HEIGHT);
     assert('child uses selected marriage spouse midpoint', data.child.x === (base.x + data.selectedSpouse.x) / 2,
         `x=${data.child.x}`);
