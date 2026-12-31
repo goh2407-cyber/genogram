@@ -53,6 +53,61 @@ test('①出生年月範例文字不截斷', async page => {
     check('範例文字放得下', r.text <= r.room, JSON.stringify(r));
 });
 
+/** 阿美（38）─結婚─阿德（41），獨立的大寶（12） */
+const seedCouple = async page => {
+    await seed(page, [{ x: 530, y: 420, gender: 'female', name: '阿美', age: 38 }, { x: 650, y: 420, gender: 'male', name: '阿德', age: 41 }, { x: 590, y: 540, gender: 'male', name: '大寶', age: 12 }]);
+    await page.evaluate(() => { app.relationships.push(new Relationship({ fromPersonId: app.persons[0].id, toPersonId: app.persons[1].id, type: 'married' })); app._dataVersion++; app.render(); });
+};
+const quick = async (page, i, type) => {
+    const b = await page.evaluate(([i, t]) => { const b = app.canvas.getQuickButtonLayout(app.persons[i]).find(b => b.type === t); return { x: b.x, y: b.y }; }, [i, type]);
+    await clickWorld(page, b.x, b.y);
+};
+test('②放置新成員時打字不會改到原成員，Esc 可取消', async page => {
+    await seedCouple(page);
+    await clickWorld(page, 590, 540);
+    await page.click('#personAge');
+    await quick(page, 2, 'partner');
+    await page.click('#genderModal [data-gender=female]');
+    await page.waitForTimeout(100);
+    await page.keyboard.type('30');
+    check('大寶年齡不變', await page.evaluate(() => app.persons[2].age) === 12);
+    await page.click('#personAge');
+    await page.keyboard.press('Escape');
+    check('焦點在欄位時 Esc 也能取消放置', await page.evaluate(() => !app.placementSession && app.persons.length === 3));
+});
+test('②建立關係後不停在舊關係，並有提示', async page => {
+    await seedCouple(page);
+    const connect = async () => {
+        await page.keyboard.press('c');
+        await clickWorld(page, 650, 420); await clickWorld(page, 590, 540);
+        await page.waitForFunction(() => !document.getElementById('relationshipModal').hidden);
+        await page.click('#relationshipModal [data-type=conflict]');
+    };
+    await clickWorld(page, 580, 420);
+    check('前置：已選到婚姻線', await page.evaluate(() => app.relationships.some(r => r.id === app.selectedRelationshipId)));
+    await connect();
+    check('建立後面板不停在婚姻線', await page.evaluate(() => app.selectedRelationshipId === null && !document.querySelector('#propertyContent textarea')));
+    check('有「已建立關係」提示', (await status(page)).includes('已建立關係'), await status(page));
+    await page.waitForTimeout(400);
+    await connect();
+    check('重複建立會說「此關係已存在」', (await status(page)).includes('已存在'), await status(page));
+});
+test('②刪除、復原、重做都有提示', async page => {
+    await seedCouple(page);
+    await clickWorld(page, 590, 540);
+    await page.keyboard.press('Delete');
+    check('刪除成員提示含姓名', (await status(page)).includes('已刪除「大寶」'), await status(page));
+    await page.keyboard.press('Control+z');
+    check('復原提示', (await status(page)).includes('已復原') && await page.evaluate(() => app.persons.length) === 3, await status(page));
+    await page.keyboard.press('Control+y');
+    check('重做提示', (await status(page)).includes('已重做'), await status(page));
+    await page.keyboard.press('Control+z');
+    await page.evaluate(() => app.setViewOption('deidentifyScreen', true));
+    await clickWorld(page, 590, 540);
+    await page.keyboard.press('Delete');
+    check('去識別化時提示不露姓名', (await status(page)).includes('已刪除成員'), await status(page));
+});
+
 (async () => {
     const browser = await chromium.launch();
     const errors = [];

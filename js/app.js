@@ -1690,6 +1690,8 @@ class GenogramApp {
                     : Relationship.getCategory(selectedRel.type);
                 if (relCategory === 'family' && deleteIds.length > 1) {
                     this.updateStatus(`已刪除 ${deleteIds.length} 條子女關係連結`, 'success');
+                } else {
+                    this.updateStatus(`已刪除關係：${Relationship.getTypeName(selectedRel.type)}，按 Ctrl+Z 可復原`, 'success');
                 }
             }
             this.updatePropertyPanel();
@@ -1701,6 +1703,7 @@ class GenogramApp {
             this.saveState();
             this.households = this.households.filter(h => h.id !== this.selectedHouseholdId);
             this.selectedHouseholdId = null;
+            this.updateStatus('已刪除同住圈，按 Ctrl+Z 可復原', 'success');
             this.updatePropertyPanel();
             this.autoSave();
             this.render();
@@ -1720,6 +1723,7 @@ class GenogramApp {
         else if (this.selectedPersonIds.length > 0) {
             // 刪除多選的人物
             this.saveState();
+            const removedCount = this.selectedPersonIds.length;
             this.persons = this.persons.filter(p => !this.selectedPersonIds.includes(p.id));
             this._syncPersonMap();
             // 刪除相關的關係
@@ -1733,6 +1737,7 @@ class GenogramApp {
                 ids: h.ids.filter(id => !this.selectedPersonIds.includes(id))
             })).filter(h => h.ids.length > 0);
             this.selectedPersonIds = [];
+            this.updateStatus(`已刪除 ${removedCount} 位成員，按 Ctrl+Z 可復原`, 'success');
             this.updatePropertyPanel();
             this.autoSave();
             this.render();
@@ -1751,10 +1756,12 @@ class GenogramApp {
                 ids: h.ids.filter(id => id !== this.selectedPersonId)
             })).filter(h => h.ids.length > 0);
 
-            // 3. 刪除人物
+            // 3. 刪除人物（去識別化顯示中不在提示裡露出姓名）
+            const removedName = this.viewOptions.deidentifyScreen ? '' : (this.personMap.get(this.selectedPersonId)?.name || '');
             this.persons = this.persons.filter(p => p.id !== this.selectedPersonId);
             this._syncPersonMap();
             this.selectedPersonId = null;
+            this.updateStatus(`已刪除${removedName ? `「${removedName}」` : '成員'}，按 Ctrl+Z 可復原`, 'success');
             this.updatePropertyPanel();
             this.autoSave();
             this.render();
@@ -2125,6 +2132,7 @@ class GenogramApp {
             this.markDirty(); // [1-2] 復原/重做後內容與檔案不同步
             this.autoSave();
             this.render();
+            this.updateStatus('已復原上一步', 'info');
         } else this.render();
         this.updateToolbar();
     }
@@ -2170,6 +2178,7 @@ class GenogramApp {
             this.markDirty(); // [1-2] 復原/重做後內容與檔案不同步
             this.autoSave();
             this.render();
+            this.updateStatus('已重做', 'info');
         } else this.render();
         this.updateToolbar();
     }
