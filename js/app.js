@@ -817,6 +817,10 @@ class GenogramApp {
             this.render();
         });
 
+        // 瀏覽器列印（Ctrl+P）：只印家系圖，不印操作介面
+        window.addEventListener('beforeprint', () => this.preparePrintSheet());
+        window.addEventListener('afterprint', () => this.clearPrintSheet());
+
         // [Bug Fix #2] 視窗失焦/隱藏時清理互動狀態，避免拖曳/框選/連線卡住
         window.addEventListener('blur', () => this.cancelInteraction());
         document.addEventListener('visibilitychange', () => {

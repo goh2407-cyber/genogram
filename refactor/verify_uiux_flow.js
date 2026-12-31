@@ -166,6 +166,45 @@ test('④沒有寫進檔案的 Ctrl+S 用警示色；日期填錯在欄位旁說
     check('改對後說明消失', await page.evaluate(() => !document.getElementById('personBirthDateError')));
 });
 
+test('⑤關係文字的箭頭與圖一致', async page => {
+    const r = await page.evaluate(() => ({
+        both: ['close', 'conflict', 'hostile', 'distant', 'cutoff'].filter(t => Relationship.isDirectional(t)),
+        oneWay: ['violence', 'abuse', 'neglect', 'controlling', 'admiration', 'focused'].filter(t => !Relationship.isDirectional(t))
+    }));
+    check('對等關係沒有箭頭、施受關係有箭頭', !r.both.length && !r.oneWay.length, JSON.stringify(r));
+    await page.click('#emptyStateSampleBtn');
+    await page.click('#listTab');
+    const text = await page.evaluate(() => { document.querySelectorAll('#listPanel button').forEach(b => { if (b.textContent.startsWith('關係')) b.click(); }); return document.querySelector('#listPanel .list-items').innerText; });
+    check('清單寫成「小華 ↔ 小明」', text.includes('小華 ↔ 小明'), text.slice(0, 200));
+});
+test('⑤PDF 有壓縮；Ctrl+P 只印家系圖且遵守畫面去識別化', async page => {
+    await page.evaluate(() => { window.showSaveFilePicker = undefined; });
+    await page.click('#emptyStateSampleBtn');
+    await page.click('#exportBtn');
+    await page.click('#exportModal [data-format=pdf]');
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#exportConfirmBtn')]);
+    const size = require('fs').statSync(await dl.path()).size;
+    check('PDF 小於 1 MB', size < 1024 * 1024, String(size));
+    const drawn = deid => page.evaluate(deid => {
+        app.setViewOption('deidentifyScreen', deid);
+        const texts = [], raw = CanvasRenderingContext2D.prototype.fillText;
+        CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { texts.push(String(t)); return raw.call(this, t, ...a); };
+        window.dispatchEvent(new Event('beforeprint'));
+        CanvasRenderingContext2D.prototype.fillText = raw;
+        const ok = !!document.getElementById('printSheet') && document.body.classList.contains('has-print-sheet');
+        return { ok, texts: texts.join('|') };
+    }, deid);
+    const normal = await drawn(false);
+    await page.emulateMedia({ media: 'print' });
+    const vis = await page.evaluate(() => [...document.body.children].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id));
+    check('列印時只剩家系圖', normal.ok && normal.texts.includes('小華') && vis.join() === 'printSheet', JSON.stringify(vis));
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    check('列印後復原', await page.evaluate(() => !document.getElementById('printSheet') && !document.body.classList.contains('has-print-sheet')));
+    const deid = await drawn(true);
+    check('畫面去識別化時列印不含姓名', deid.ok && !deid.texts.includes('小華') && deid.texts.includes('案主'), deid.texts.slice(0, 200));
+});
+
 (async () => {
     const browser = await chromium.launch();
     const errors = [];

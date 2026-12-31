@@ -122,7 +122,16 @@ Object.assign(GenogramCanvas.prototype, {
      * @param {boolean} showLegend - 是否顯示關係類型圖例
      * @param {number} scale - 匯出縮放倍率 (解析度)
      */
-    exportToPNG(persons, relationships, households = [], lifeCircles = [], showNotes = true,
+    exportToPNG(...args) {
+        const exportCanvas = this.renderExportCanvas(...args);
+        if (!exportCanvas) return null;
+        const dataUrl = exportCanvas.toDataURL('image/png');
+        if (!dataUrl || dataUrl === 'data:,') throw new Error('無法產生匯出圖片');
+        return dataUrl;
+    },
+
+    /** 匯出圖的畫布本體（exportToPNG 與瀏覽器列印共用）；沒有內容回 null */
+    renderExportCanvas(persons, relationships, households = [], lifeCircles = [], showNotes = true,
         showLegend = true, scale = 3, viewOptions = {}, header = null, legendAll = false) {
         const exportState = this._captureExportDerivedState();
         try {
@@ -221,9 +230,7 @@ Object.assign(GenogramCanvas.prototype, {
 
         if (headerHeight) this.drawExportHeader(exportCtx, totalWidth, header);
 
-        const dataUrl = exportCanvas.toDataURL('image/png');
-        if (!dataUrl || dataUrl === 'data:,') throw new Error('無法產生匯出圖片');
-        return dataUrl;
+        return exportCanvas;
         } finally {
             this._restoreExportDerivedState(exportState);
         }

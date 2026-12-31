@@ -637,6 +637,37 @@ Object.assign(GenogramApp.prototype, {
     },
 
     /**
+     * 瀏覽器列印前準備：把匯出圖放進 #printSheet，列印時只印這張（備註／圖例／頁首／去識別化沿用匯出對話框的勾選；
+     * 畫面正在去識別化時一律印代號）
+     */
+    preparePrintSheet() {
+        this.clearPrintSheet();
+        if (this.persons.length === 0) return;
+        const on = id => document.getElementById(id)?.checked === true;
+        const deidentify = on('exportDeidentify') || this.viewOptions.deidentifyScreen === true;
+        const { header } = this.readExportHeaderSettings();
+        this.canvas.personMap = this.personMap;
+        this.canvas.displayOverride = deidentify ? this.getDeidentifiedDisplay() : null;
+        let sheet = null;
+        try {
+            sheet = this.canvas.renderExportCanvas(this.persons, this.relationships,
+                this.households || [], this.lifeCircles || [], on('exportShowNotes'), on('exportShowLegend'), 3,
+                this.viewOptions, deidentify ? this.deidentifyHeader(header) : header, on('exportLegendAll'));
+        } catch (err) {
+            console.warn('列印版產生失敗，改印目前畫面', err);
+        } finally { this.canvas.displayOverride = null; }
+        if (!sheet) return;
+        sheet.id = 'printSheet';
+        document.body.appendChild(sheet);
+        document.body.classList.add('has-print-sheet');
+    },
+
+    clearPrintSheet() {
+        document.getElementById('printSheet')?.remove();
+        document.body.classList.remove('has-print-sheet');
+    },
+
+    /**
      * 複製圖片到剪貼簿
      */
     async copyImageToClipboard() {

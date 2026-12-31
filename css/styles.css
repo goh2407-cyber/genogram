@@ -2087,3 +2087,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid rgba(237,18,
 .inspector-panel { font-size: 16px; }
 :where(.inspector-panel) :where(button, input, select, textarea) { font-size: 15px; }
 .inspector-panel .btn-cancel { font-size: 16px; }
+
+/* 瀏覽器列印（Ctrl+P）：beforeprint 時放入 #printSheet（app-io preparePrintSheet），只印家系圖一頁 */
+#printSheet { display: none; }
+@media print {
+    @page { margin: 10mm; }
+    html:has(body.has-print-sheet), body.has-print-sheet { display: block; width: auto; min-width: 0; height: auto; min-height: 0; overflow: visible; background: #fff; }
+    body.has-print-sheet > :not(#printSheet) { display: none !important; }
+    #printSheet { display: block; width: auto; height: auto; max-width: 100%; max-height: 98vh; margin: 0 auto; }
+}
