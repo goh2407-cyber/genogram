@@ -226,8 +226,8 @@ Object.assign(GenogramApp.prototype, {
                 : category === 'family'
                     ? '兩人之間已有親子關係，請直接編輯既有關係'
                     : '此方向的相同關係已存在';
+            this.closeRelationshipModal(); // 關閉會換掉狀態列，訊息放後面
             this.updateStatus(message, 'warning');
-            this.closeRelationshipModal();
             return;
         }
 
@@ -249,9 +249,10 @@ Object.assign(GenogramApp.prototype, {
         // 顯示更新成功訊息
         const newTypeName = Relationship.getTypeName(type);
         const oldTypeName = Relationship.getTypeName(oldType);
-        this.updateStatus(`已將關係從「${oldTypeName}」改為「${newTypeName}」`, 'info');
 
-        this.closeRelationshipModal();
+        this.closeRelationshipModal(); // 關閉會換掉狀態列，訊息放後面
+        this.updatePropertyPanel(); // 面板還開著這條關係：類型名稱與走法欄位要跟著換
+        this.updateStatus(`已將關係從「${oldTypeName}」改為「${newTypeName}」`, 'success');
         this.autoSave();
         if (Relationship.isEmotionalDisplayType(type)) {
             this.ensureViewOption('showEmotionalRelationships', { render: false });
