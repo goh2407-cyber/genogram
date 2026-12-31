@@ -12,12 +12,20 @@ class ModalManager {
             overlay,
             requestClose: typeof requestClose === 'function' ? requestClose : () => this.close(overlay),
             initialFocus: initialFocus || null,
-            returnFocus: null
+            returnFocus: null,
+            openedAt: 0
         };
         this.entries.set(overlay, entry);
         overlay.hidden = true;
         overlay.inert = true;
         overlay.setAttribute('aria-hidden', 'true');
+        // 連點兩下開啟視窗時，第二下會剛好落在視窗裡的選項上（例：連點「伴侶」誤選「貓」）→ 忽略那一下
+        overlay.addEventListener('click', event => {
+            if (event.detail > 1 && performance.now() - entry.openedAt < 600) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        }, true);
         overlay.addEventListener('pointerdown', event => {
             if (event.target === overlay && this.top() === overlay) entry.requestClose('backdrop');
         });
@@ -49,6 +57,7 @@ class ModalManager {
         overlay.inert = false;
         overlay.setAttribute('aria-hidden', 'false');
         overlay.classList.add('active');
+        entry.openedAt = performance.now();
         overlay.style.zIndex = String(1000 + this.stack.length);
         requestAnimationFrame(() => {
             if (this.top() !== overlay) return;
