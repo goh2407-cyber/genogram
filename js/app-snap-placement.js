@@ -480,7 +480,10 @@ Object.assign(GenogramApp.prototype, {
             this.selectedPersonId = null;
             this.selectedPersonIds = [];
             this.selectedRelationshipId = null;
-            this.setTool('select'); this.autoSave(); this.render();
+            this.setTool('select'); this.autoSave();
+            // 選取已清掉，面板也要跟著清：否則面板還停在原成員，接著打字會改錯人
+            this.updatePropertyPanel();
+            this.render();
             this.updateStatus('已建立父母（父親 + 母親 + 婚姻線 + 親子線）', 'success');
             return session;
         }
