@@ -108,6 +108,37 @@ test('②刪除、復原、重做都有提示', async page => {
     check('去識別化時提示不露姓名', (await status(page)).includes('已刪除成員'), await status(page));
 });
 
+test('③範例家庭用正式的「結婚」線型、成員在輩分列上', async page => {
+    await page.click('#emptyStateSampleBtn');
+    const r = await page.evaluate(() => ({
+        types: app.relationships.filter(r => ['s_m1', 's_m2', 's_m3'].includes(r.id)).map(r => r.type).join(),
+        named: app.relationships.every(r => Relationship.getTypeName(r.type) !== r.type),
+        onRow: app.persons.every(p => (p.y - GenogramApp.GRID.ORIGIN_Y) % GenogramApp.GRID.CELL_HEIGHT === 0)
+    }));
+    check('三對都是 married、名稱是中文、都在輩分列', r.types === 'married,married,married' && r.named && r.onRow, JSON.stringify(r));
+});
+test('③變更關係類型後面板與提示同步', async page => {
+    await seedCouple(page);
+    await clickWorld(page, 580, 420);
+    await page.click('#propertyContent >> text=變更類型');
+    await page.waitForTimeout(150);
+    await page.click('#relationshipModal .relationship-type-group:not(.recent-relationship-group) [data-type=divorced]');
+    const name = await page.evaluate(() => document.getElementById('relationshipTypeName')?.textContent);
+    check('面板顯示離婚', name === '離婚', name);
+    check('提示說明改了什麼', (await status(page)).includes('改為「離婚」'), await status(page));
+});
+test('③拖曳提示符合實際動作', async page => {
+    await seedCouple(page);
+    await page.evaluate(() => { app.households = [{ id: 'h1', ids: app.persons.map(p => p.id), label: '', notes: '' }]; app.render(); });
+    await clickWorld(page, 580, 420);
+    check('點同住圈內的線不說正在拖曳', !(await status(page)).includes('正在拖曳'), await status(page));
+    const drag = async (x, y, dx, dy) => { const s = await toScreen(page, x, y); await page.mouse.move(s.x, s.y); await page.mouse.down(); await page.mouse.move(s.x + dx, s.y + dy, { steps: 8 }); await page.mouse.up(); };
+    await drag(590, 540, 60, 0);
+    check('水平拖曳不報輩分改變', !/輩/.test(await status(page)), await status(page));
+    await drag(650, 540, 0, 120);
+    check('往下跨一列才提示', (await status(page)).includes('已往下移 1 輩'), await status(page));
+});
+
 (async () => {
     const browser = await chromium.launch();
     const errors = [];

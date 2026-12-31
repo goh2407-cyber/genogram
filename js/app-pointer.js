@@ -321,7 +321,7 @@ Object.assign(GenogramApp.prototype, {
                     this.canvas.isDragging = true;
                     this.canvas.dragStart = point;
                     this.canvas.draggedHousehold = relHousehold;
-                    this.updateStatus('正在拖曳同住圈 (放開滑鼠以完成)', 'info');
+                    this.armDragStatus('正在拖曳同住圈 (放開滑鼠以完成)', 'info');
                     this.render();
                     return;
                 } else {
@@ -401,7 +401,7 @@ Object.assign(GenogramApp.prototype, {
                     this.canvas.isDragging = true;
                     this.canvas.dragStart = point;
                     this.canvas.draggedHousehold = clickedHousehold;
-                    this.updateStatus('正在拖曳同住圈 (放開滑鼠以完成)', 'info');
+                    this.armDragStatus('正在拖曳同住圈 (放開滑鼠以完成)', 'info');
                     return;
                 }
             }
@@ -902,9 +902,13 @@ Object.assign(GenogramApp.prototype, {
                         const newGenerationStr = getGenerationString(newGeneration);
                         if (p.generation !== newGenerationStr) {
                             p.generation = newGenerationStr;
-                            const label = GenogramApp.GENERATION_LEVELS[newGenerationStr]?.label ||
-                                (newGeneration < 0 ? `曾祖輩 ${Math.abs(newGeneration)}` : `第 ${newGeneration + 1} 層`);
-                            this.updateStatus(`已移動到${label}`, 'info');
+                        }
+                        // 提示只看「實際跨了幾列」：generation 是畫布的絕對列，家庭不一定從第一列畫起，
+                        // 直接報輩分名稱會說錯（例：平移父母卻顯示「子女輩」）
+                        const startOff = this.dragVirtual?.offsets.find(off => off.id === id);
+                        if (startOff) {
+                            const rowShift = newGeneration - this.getGenerationIndexByY(this.dragVirtual.startY + startOff.dy);
+                            if (rowShift) this.updateStatus(`已往${rowShift < 0 ? '上' : '下'}移 ${Math.abs(rowShift)} 輩`, 'info');
                         }
 
                         // 對齊到該輩分的 Y 座標 (支援無限層級，包含負數索引)
