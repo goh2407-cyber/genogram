@@ -205,6 +205,40 @@ test('⑤PDF 有壓縮；Ctrl+P 只印家系圖且遵守畫面去識別化', asy
     check('畫面去識別化時列印不含姓名', deid.ok && !deid.texts.includes('小華') && deid.texts.includes('案主'), deid.texts.slice(0, 200));
 });
 
+test('⑥純鍵盤可以放好第一位成員', async page => {
+    await page.keyboard.press('n');
+    await page.waitForFunction(() => document.activeElement.classList.contains('gender-btn'));
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => app.placementSession);
+    const before = await page.evaluate(() => app.placementSession.candidate.x);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
+    const r = await page.evaluate(() => ({ n: app.persons.length, x: app.persons[0]?.x, step: GenogramApp.GRID.CELL_WIDTH }));
+    check('方向鍵移一格、Enter 放下', r.n === 1 && r.x === before + r.step, JSON.stringify({ before, ...r }));
+});
+test('⑥連點兩下快速鈕不會誤選視窗裡的選項', async page => {
+    await seedCouple(page);
+    await clickWorld(page, 590, 540);
+    const b = await page.evaluate(() => { const b = app.canvas.getQuickButtonLayout(app.persons[2]).find(b => b.type === 'partner'); return { x: b.x, y: b.y }; });
+    const s = await toScreen(page, b.x, b.y);
+    await page.mouse.dblclick(s.x, s.y, { delay: 20 });
+    await page.waitForTimeout(200);
+    check('視窗仍開著、沒有選到東西', await page.evaluate(() => !document.getElementById('genderModal').hidden && !app.placementSession));
+});
+test('⑥矮螢幕的提示膠囊不壓在縮放列與成員上', async page => {
+    await page.click('#emptyStateSampleBtn');
+    for (const [w, h] of [[1366, 640], [1100, 640], [1280, 600]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.waitForTimeout(350);
+        const r = await page.evaluate(() => {
+            app.updateStatus('這是虛構的範例家庭，可以點選、拖曳、修改；不要了按「清空畫布」', 'info');
+            const s = document.getElementById('statusBar').getBoundingClientRect(), z = document.getElementById('zoomIn').parentElement.getBoundingClientRect(), c = document.getElementById('canvasContainer').getBoundingClientRect();
+            return { overlap: s.left < z.right && s.right > z.left && s.top < z.bottom && s.bottom > z.top, fromBottom: c.bottom - s.top, inside: s.right <= c.right };
+        });
+        check(`${w}x${h}`, !r.overlap && r.inside && r.fromBottom <= 76, JSON.stringify(r));
+    }
+});
+
 (async () => {
     const browser = await chromium.launch();
     const errors = [];

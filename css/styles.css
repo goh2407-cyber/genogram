@@ -2088,6 +2088,19 @@ button:focus-visible, [tabindex]:focus-visible { outline: 3px solid rgba(237,18,
 :where(.inspector-panel) :where(button, input, select, textarea) { font-size: 15px; }
 .inspector-panel .btn-cancel { font-size: 16px; }
 
+/* 矮螢幕（小筆電）：提示膠囊原本浮在縮放列上方，會蓋住最下排成員與新增鈕 → 改放到縮放列同一排的右側 */
+@media (max-height: 720px) and (min-width: 768px) {
+    .canvas-container:not(:has(.layout-preview-bar:not(.initially-hidden))) .status-bar {
+        bottom: 22px;
+        right: 16px;
+        left: 292px; /* 縮放列右緣之後 */
+        width: fit-content;
+        max-width: none;
+        margin: 0 auto;
+        transform: none;
+    }
+}
+
 /* 瀏覽器列印（Ctrl+P）：beforeprint 時放入 #printSheet（app-io preparePrintSheet），只印家系圖一頁 */
 #printSheet { display: none; }
 @media print {
